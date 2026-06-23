@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextGen Catalog | Advanced Keyset Pagination</title>
+    <!-- Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Modern Reset and Design Variables */
+        :root {
+            --bg-primary: #080B10;
+            --bg-gradient: radial-gradient(circle at 50% 0%, #151c30 0%, #080b10 70%);
+            --glass-bg: rgba(17, 25, 40, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-border-glow: rgba(99, 102, 241, 0.25);
+            
+            --text-primary: #F3F4F6;
+            --text-secondary: #9CA3AF;
+            --text-muted: #6B7280;
+            
+            --accent-primary: #6366F1;
+            --accent-gradient: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            
+            --success: #10B981;
+            --warning: #F59E0B;
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            
+            --font-display: 'Outfit', sans-serif;
+            --font-sans: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-primary);
+            background-image: var(--bg-gradient);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Container Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Premium Glassmorphism Header */
+        header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            margin-bottom: 2.5rem;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-gradient);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .brand-title h1 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 2.25rem;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #FFFFFF 30%, #A5B4FC 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-title p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Controls: Filtering Dropdown */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .filter-wrapper {
+            position: relative;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            padding: 0.75rem 2.5rem 0.75rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .filter-select:hover, .filter-select:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px var(--glass-border-glow);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .filter-wrapper::after {
+            content: '▼';
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            position: absolute;
+            right: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        /* Stats & Diagnostics Panel (Crucial for demonstrating Keyset details) */
+        .diagnostics-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1.25rem;
+        }
+
+        .diag-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .diag-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .diag-val {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .diag-val.highlight {
+            color: var(--success);
+        }
+
+        .diag-val.cursor-text {
+            font-family: monospace;
+            font-size: 0.75rem;
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.35rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            max-height: 48px;
+            overflow-y: auto;
+        }
+
+        /* Catalog Grid Layout */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        /* Product Cards */
+        .product-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.25rem;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(800px circle at var(--x, 0px) var(--y, 0px), rgba(99, 102, 241, 0.08), transparent 40%);
+            pointer-events: none;
+        }
+
+        .product-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--glass-border-glow);
+            box-shadow: 0 12px 40px 0 rgba(99, 102, 241, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .category-badge {
+            background: rgba(99, 102, 241, 0.15);
+            color: #A5B4FC;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .product-id {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.04);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .product-info h3 {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.15rem;
+            color: var(--text-primary);
+            line-height: 1.3;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-tag {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            background: linear-gradient(135deg, #FFF 60%, var(--accent-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timestamp {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .timestamp svg {
+            width: 12px;
+            height: 12px;
+            fill: var(--text-muted);
+        }
+
+        /* Load More Button styling */
+        .load-more-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 4rem;
+        }
+
+        .btn-load {
+            background: var(--accent-gradient);
+            border: none;
+            color: white;
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.05rem;
+            padding: 1rem 2.5rem;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 20px var(--accent-glow);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            outline: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-load:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .btn-load:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-load:disabled {
+            background: var(--text-muted);
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* Spinner & Loaders */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn-load.loading .spinner {
+            display: block;
+        }
+
+        .btn-load.loading span {
+            opacity: 0.8;
+        }
+
+        /* Skeletons Shimmer Loading */
+        .skeleton-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            height: 220px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .skeleton-card::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            transform: translateX(-100%);
+            background-image: linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.03) 20%,
+                rgba(255, 255, 255, 0.07) 60%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            animation: shimmer 1.6s infinite;
+        }
+
+        @keyframes shimmer {
+            100% { transform: translateX(100%); }
+        }
+
+        .skeleton-element {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Responsive styling updates */
+        @media (max-width: 640px) {
+            header {
+                padding: 1.25rem;
+            }
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .controls {
+                width: 100%;
+            }
+            .filter-wrapper, .filter-select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Interactive Header with Diagnostics -->
+        <header>
+            <div class="header-top">
+                <div class="brand-title">
+                    <h1>NextGen Catalog</h1>
+                    <p>Real-time Cursor Pagination demonstration over 200,000 items</p>
+                </div>
+                <div class="controls">
+                    <div class="filter-wrapper">
+                        <select id="categoryFilter" class="filter-select" onchange="handleCategoryChange()">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnostics statistics panels showing cursor and db query stats -->
+            <div class="diagnostics-panel">
+                <div class="diag-card">
+                    <span class="diag-label">Items Loaded</span>
+                    <span id="itemsCount" class="diag-val">0</span>
+                </div>
+                <div class="diag-card">
+                    <span class="diag-label">API Speed</span>
+                    <span id="apiSpeed" class="diag-val highlight">0 ms</span>
+                </div>
+                <div class="diag-card">
+                    <span class="diag-label">Pagination Cursor</span>
+                    <div id="cursorDisplay" class="diag-val cursor-text">none</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Product Grid -->
+        <main>
+            <div id="productsGrid" class="products-grid">
+                <!-- Javascript will insert product cards here -->
+            </div>
+            
+            <!-- Empty state placeholder -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <h3>No Products Found</h3>
+                <p>Try changing your category filter.</p>
+            </div>
+
+            <!-- Interaction triggers -->
+            <div class="load-more-container">
+                <button id="btnLoadMore" class="btn-load" onclick="loadMoreProducts()">
+                    <div class="spinner"></div>
+                    <span id="btnText">Load Next Page</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripting for API integration and Interactive Elements -->
+    <script>
+        const API_URL = ""; // Empty string paths query the hosting server (relative path)
+        let currentCursor = null;
+        let selectedCategory = "";
+        let totalLoaded = 0;
+        let hasMore = true;
+        let isFetching = false;
+
+        // Fetch categories and initial products on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadCategories();
+            await fetchProducts(false);
+        });
+
+        // Track cursor/mouse movement for interactive card glow
+        function updateGlow(e) {
+            const card = e.currentTarget;
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty('--x', `${x}px`);
+            card.style.setProperty('--y', `${y}px`);
+        }
+
+        // Fetch distinct categories from database
+        async function loadCategories() {
+            try {
+                const res = await fetch(`${API_URL}/categories`);
+                if (!res.ok) throw new Error("Failed to load categories");
+                const categories = await res.json();
+                
+                const select = document.getElementById("categoryFilter");
+                categories.forEach(cat => {
+                    const opt = document.createElement("option");
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Error loading categories:", err);
+            }
+        }
+
+        // Fetch paginated products
+        async function fetchProducts(append = false) {
+            if (isFetching) return;
+            isFetching = true;
+            
+            const btn = document.getElementById("btnLoadMore");
+            const btnText = document.getElementById("btnText");
+            const grid = document.getElementById("productsGrid");
+            const emptyState = document.getElementById("emptyState");
+            
+            btn.classList.add("loading");
+            btn.disabled = true;
+            
+            // Show skeletons when replacing contents (initial load or filter change)
+            if (!append) {
+                grid.innerHTML = "";
+                emptyState.style.display = "none";
+                showSkeletons(10);
+            } else {
+                showSkeletons(4);
+            }
+            
+            // Construct query url
+            let queryUrl = `/products?limit=20`;
+            if (selectedCategory) {
+                queryUrl += `&category=${encodeURIComponent(selectedCategory)}`;
+            }
+            if (currentCursor && append) {
+                queryUrl += `&cursor=${encodeURIComponent(currentCursor)}`;
+            }
+            
+            const startTime = performance.now();
+            
+            try {
+                const response = await fetch(queryUrl);
+                const duration = Math.round(performance.now() - startTime);
+                
+                if (!response.ok) throw new Error("Failed to load products");
+                const data = await response.json();
+                
+                // Clear skeletons
+                removeSkeletons();
+                
+                // Update diagnostic stats
+                document.getElementById("apiSpeed").textContent = `${duration} ms`;
+                
+                if (data.items.length === 0 && !append) {
+                    emptyState.style.display = "block";
+                    btn.style.display = "none";
+                    document.getElementById("cursorDisplay").textContent = "none";
+                    document.getElementById("itemsCount").textContent = "0";
+                    isFetching = false;
+                    return;
+                }
+                
+                // Render products
+                data.items.forEach(product => {
+                    const card = createProductCard(product);
+                    grid.appendChild(card);
+                });
+                
+                // Set pagination variables
+                hasMore = data.has_more;
+                currentCursor = data.next_cursor;
+                
+                if (append) {
+                    totalLoaded += data.items.length;
+                } else {
+                    totalLoaded = data.items.length;
+                }
+                
+                document.getElementById("itemsCount").textContent = totalLoaded.toLocaleString();
+                document.getElementById("cursorDisplay").textContent = currentCursor || "reached end";
+                
+                // Update load more button
+                btn.style.display = hasMore ? "flex" : "none";
+                
+            } catch (err) {
+                console.error("API error:", err);
+                removeSkeletons();
+                alert("Error fetching data from API. Please verify the backend is running.");
+            } finally {
+                isFetching = false;
+                btn.classList.remove("loading");
+                btn.disabled = false;
+                btnText.textContent = "Load Next Page";
+            }
+        }
+
+        // Create card element structure
+        function createProductCard(product) {
+            const card = document.createElement("div");
+            card.className = "product-card";
+            card.addEventListener('mousemove', updateGlow);
+            
+            const formattedPrice = new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(product.price);
+            
+            const formattedDate = formatTime(product.created_at);
+            
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="category-badge">${product.category}</span>
+                    <span class="product-id">#${product.id}</span>
+                </div>
+                <div class="product-info">
+                    <h3>${product.name}</h3>
+                    <div class="price-tag">${formattedPrice}</div>
+                </div>
+                <div class="card-footer">
+                    <div class="timestamp">
+                        <!-- Tiny Clock SVG -->
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/></svg>
+                        <span>${formattedDate}</span>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        // Format dates into readable localized format
+        function formatTime(isoString) {
+            try {
+                const date = new Date(isoString);
+                
+                // Friendly date formatting: e.g. June 23, 2026, 12:04 PM
+                return date.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+            } catch (e) {
+                return isoString;
+            }
+        }
+
+        // Show shimmer cards
+        function showSkeletons(count) {
+            const grid = document.getElementById("productsGrid");
+            for (let i = 0; i < count; i++) {
+                const skeleton = document.createElement("div");
+                skeleton.className = "skeleton-card";
+                skeleton.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="skeleton-element" style="width: 80px; height: 22px; border-radius: 9999px;"></div>
+                        <div class="skeleton-element" style="width: 40px; height: 16px;"></div>
+                    </div>
+                    <div>
+                        <div class="skeleton-element" style="width: 80%; height: 24px; margin-bottom: 8px;"></div>
+                        <div class="skeleton-element" style="width: 40%; height: 30px;"></div>
+                    </div>
+                    <div style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 1rem;">
+                        <div class="skeleton-element" style="width: 120px; height: 14px;"></div>
+                    </div>
+                `;
+                grid.appendChild(skeleton);
+            }
+        }
+
+        // Remove skeletons from DOM
+        function removeSkeletons() {
+            const skeletons = document.querySelectorAll(".skeleton-card");
+            skeletons.forEach(s => s.remove());
+        }
+
+        // Trigger loading next page
+        async function loadMoreProducts() {
+            if (hasMore) {
+                await fetchProducts(true);
+            }
+        }
+
+        // Filter trigger
+        async function handleCategoryChange() {
+            const select = document.getElementById("categoryFilter");
+            selectedCategory = select.value;
+            currentCursor = null; // Clear cursor for new query
+            totalLoaded = 0;
+            hasMore = true;
+            await fetchProducts(false);
+        }
+    </script>
+</body>
+</html>
